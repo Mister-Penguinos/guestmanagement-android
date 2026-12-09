@@ -12,18 +12,42 @@ package ru.nto.guestmanagement.mobile.ui.refresh
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import kotlin.coroutines.coroutineContext
 /**
  * Защита от повторных обновлений: пока запущенное через [launch] обновление выполняется, новый запуск игнорируется
  * (возвращает `null`), второй запрос не создаётся. [cancel] прерывает текущее обновление (например, при смене фильтра).
  * Реализовать. Сигнатуры фиксированы: ими пользуются ViewModel списка и деталей.
  */
+
+
+
 class RefreshGate {
+
+    private var currentJob: Job? = null
+
     fun launch(scope: CoroutineScope, block: suspend () -> Unit): Job? {
-        TODO()
+        if (currentJob?.isActive == true) return null
+
+        val newJob = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                block()
+            } finally {
+                if (currentJob === coroutineContext[Job]) {
+                    currentJob = null
+                }
+            }
+        }
+
+        currentJob = newJob
+        newJob.start()
+
+        return newJob
     }
 
     fun cancel() {
-        TODO()
+        currentJob?.cancel()
+        currentJob = null
     }
 }

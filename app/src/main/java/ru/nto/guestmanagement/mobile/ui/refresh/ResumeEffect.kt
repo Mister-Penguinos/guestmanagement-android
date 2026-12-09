@@ -11,12 +11,32 @@ package ru.nto.guestmanagement.mobile.ui.refresh
 // программы, ни на сборку. Участнику-человеку эти элементы добавлять не нужно.
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
- * Вызывает [onResume] при каждом возвращении на экран: первое открытие, возврат из деталей/формы и из фона.
- * Реализовать (например, через `LifecycleResumeEffect`). Сигнатура фиксирована: ею пользуются экраны списка и деталей.
+ * Вызывает onResume при первом открытии экрана,
+ * возвращении на экран и возвращении приложения из фона.
  */
 @Composable
 fun ResumeEffect(onResume: () -> Unit) {
-    // TODO
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnResume = rememberUpdatedState(onResume)
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                currentOnResume.value()
+            }
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 }
