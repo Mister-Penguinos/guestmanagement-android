@@ -14,14 +14,12 @@ import androidx.compose.runtime.Composable
 import ru.nto.guestmanagement.mobile.di.AppContainer
 import ru.nto.guestmanagement.mobile.data.RequestSummary
 import ru.nto.guestmanagement.mobile.ui.TestIds
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
@@ -43,8 +41,6 @@ import ru.nto.guestmanagement.mobile.data.RequestsApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.FilterChip
 import ru.nto.guestmanagement.mobile.data.RequestStatus
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Button
@@ -354,10 +350,6 @@ private fun RequestCard(
 ) {
     val from = remember(request.validFrom) {
         parseDateTime(request.validFrom)
-    }
-
-    var hasLoaded by remember {
-        mutableStateOf(false)
     }
 
     val to = remember(request.validTo) {

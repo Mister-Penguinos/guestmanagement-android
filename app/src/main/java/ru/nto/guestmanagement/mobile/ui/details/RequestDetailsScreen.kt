@@ -12,7 +12,6 @@ package ru.nto.guestmanagement.mobile.ui.details
 
 import androidx.compose.runtime.Composable
 import ru.nto.guestmanagement.mobile.di.AppContainer
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember

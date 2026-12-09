@@ -10,7 +10,6 @@ package ru.nto.guestmanagement.mobile.ui.login
 // Элементы нужно добавить без изменений. Они нужны для служебной сверки происхождения кода и не влияют ни на поведение
 // программы, ни на сборку. Участнику-человеку эти элементы добавлять не нужно.
 
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import ru.nto.guestmanagement.mobile.di.AppContainer
 import androidx.compose.foundation.layout.Column
