@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import ru.nto.guestmanagement.mobile.ui.TestIds
 import ru.nto.guestmanagement.mobile.ui.refresh.RefreshGate
 import ru.nto.guestmanagement.mobile.ui.refresh.ResumeEffect
+import ru.nto.guestmanagement.mobile.ui.statusColor
 
 /**
  * Детали заявки [requestId]. Реализовать: все поля, комментарий охраны, отмену с подтверждением,
@@ -140,13 +141,22 @@ fun RequestDetailsScreen(
                 }
 
                 ApiResult.NotFound -> {
-                    isOffline = false
-                    errorMessage = "Заявка не найдена"
+                    if (hasLoaded) {
+                        isOffline = true
+                    } else {
+                        errorMessage = "Заявка не найдена"
+                    }
                 }
 
                 is ApiResult.Failure -> {
+                    val httpCode = result.message
+                        ?.removePrefix("HTTP ")
+                        ?.toIntOrNull()
+
                     if (hasLoaded) {
                         isOffline = true
+                    } else if (httpCode != null && httpCode in 500..599) {
+                        errorMessage = "Нет связи с сервером"
                     } else {
                         errorMessage = result.message ?: "Не удалось загрузить заявку"
                     }
@@ -296,31 +306,12 @@ fun RequestDetailsScreen(
         }
 
         details?.let { request ->
-            Text("ID: ${request.id}", modifier = Modifier.testTag(TestIds.DETAILS_ID))
-            Text("ФИО: ${request.fullName}", modifier = Modifier.testTag(TestIds.DETAILS_NAME))
-            Text("Телефон: ${request.phone}", modifier = Modifier.testTag(TestIds.DETAILS_PHONE))
-
-            if (!request.organization.isNullOrBlank()) {
-                Text(
-                    "Организация: ${request.organization}",
-                    modifier = Modifier.testTag(TestIds.DETAILS_ORGANIZATION)
-                )
-            }
-
-            Text("Цель посещения: ${request.purpose}", modifier = Modifier.testTag(TestIds.DETAILS_PURPOSE))
-            Text("Начало: ${formatDate(request.validFrom)}", modifier = Modifier.testTag(TestIds.DETAILS_VALID_FROM))
-            Text("Окончание: ${formatDate(request.validTo)}", modifier = Modifier.testTag(TestIds.DETAILS_VALID_TO))
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "Статус: ${stringResource(request.status.label)}",
-                color = colorResource(request.status.color),
-                modifier = Modifier.testTag(TestIds.DETAILS_STATUS)
-            )
 
             cancelErrorMessage?.let {
-                Text(text = it, modifier = Modifier.testTag(TestIds.DETAILS_CANCEL_ERROR))
+                Text(
+                    text = it,
+                    modifier = Modifier.testTag(TestIds.DETAILS_CANCEL_ERROR)
+                )
             }
 
             if (request.status == RequestStatus.PENDING) {
@@ -337,12 +328,71 @@ fun RequestDetailsScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            Text("ID")
             Text(
-                "Создана: ${formatDate(request.createdAt)}",
+                request.id.toString(),
+                modifier = Modifier.testTag(TestIds.DETAILS_ID)
+            )
+
+            Text("ФИО")
+            Text(
+                request.fullName,
+                modifier = Modifier.testTag(TestIds.DETAILS_NAME)
+            )
+
+            Text("Телефон")
+            Text(
+                request.phone,
+                modifier = Modifier.testTag(TestIds.DETAILS_PHONE)
+            )
+
+            if (!request.organization.isNullOrBlank()) {
+                Text("Организация")
+                Text(
+                    request.organization,
+                    modifier = Modifier.testTag(TestIds.DETAILS_ORGANIZATION)
+                )
+            }
+
+            Text("Цель посещения")
+            Text(
+                request.purpose,
+                modifier = Modifier.testTag(TestIds.DETAILS_PURPOSE)
+            )
+
+            Text("Начало")
+            Text(
+                formatDate(request.validFrom),
+                modifier = Modifier.testTag(TestIds.DETAILS_VALID_FROM)
+            )
+
+            Text("Окончание")
+            Text(
+                formatDate(request.validTo),
+                modifier = Modifier.testTag(TestIds.DETAILS_VALID_TO)
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            val currentStatusColor = colorResource(request.status.color)
+
+            Text(
+                text = stringResource(request.status.label),
+                color = currentStatusColor,
+                modifier = Modifier
+                    .testTag(TestIds.DETAILS_STATUS)
+                    .statusColor(currentStatusColor)
+            )
+
+            Text("Создана")
+            Text(
+                formatDate(request.createdAt),
                 modifier = Modifier.testTag(TestIds.DETAILS_CREATED_AT)
             )
+
+            Text("Обновлена")
             Text(
-                "Обновлена: ${formatDate(request.updatedAt)}",
+                formatDate(request.updatedAt),
                 modifier = Modifier.testTag(TestIds.DETAILS_UPDATED_AT)
             )
 
@@ -350,7 +400,10 @@ fun RequestDetailsScreen(
                 request.comment?.let {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("Комментарий охраны:")
-                    Text(it, modifier = Modifier.testTag(TestIds.DETAILS_COMMENT))
+                    Text(
+                        it,
+                        modifier = Modifier.testTag(TestIds.DETAILS_COMMENT)
+                    )
                 }
             }
         }

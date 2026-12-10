@@ -97,9 +97,19 @@ fun RequestFormScreen(
         mutableStateOf<String?>(null)
     }
 
-    var fieldErrors by remember {
+    var clientFieldErrors by remember {
         mutableStateOf<Map<String, String>>(emptyMap())
     }
+
+    var serverFieldErrors by remember {
+        mutableStateOf<Map<String, String>>(emptyMap())
+    }
+
+    var hasAttemptedSubmit by remember {
+        mutableStateOf(false)
+    }
+
+    val fieldErrors = clientFieldErrors + serverFieldErrors
 
     fun validateForm(): Boolean {
         val errors = mutableMapOf<String, String>()
@@ -113,7 +123,7 @@ fun RequestFormScreen(
             errors["fullName"] = "Введите ФИО (от 5 до 150 символов)"
         }
 
-        if (!cleanPhone.matches(Regex("""\+7\d{10}"""))) {
+        if (!cleanPhone.matches(Regex("""\+7[0-9]{10}"""))) {
             errors["phone"] = "Введите телефон в формате +7XXXXXXXXXX"
         }
 
@@ -176,15 +186,32 @@ fun RequestFormScreen(
             errors["validTo"] = "Окончание должно быть позже начала"
         }
 
-        fieldErrors = errors
+        clientFieldErrors = errors
         return errors.isEmpty()
+    }
+
+    fun handleFieldEdit(serverKey: String? = null) {
+        if (serverKey != null) {
+            serverFieldErrors = serverFieldErrors - serverKey
+        }
+
+        if (hasAttemptedSubmit) {
+            validateForm()
+        }
+
+        errorMessage = null
+    }
+
+    fun validateOnSubmit(): Boolean {
+        hasAttemptedSubmit = true
+        return validateForm()
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -209,31 +236,22 @@ fun RequestFormScreen(
             value = fullName,
             onValueChange = {
                 fullName = it
-                fieldErrors = fieldErrors - "fullName"
-                errorMessage = null
+                handleFieldEdit("fullName")
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(TestIds.FORM_FULL_NAME),
-            label = { Text("ФИО сотрудника") },
+            label = { Text("ФИО гостя") },
             singleLine = true,
-            isError = fieldErrors.containsKey("fullName"),
-            supportingText = {
-                fieldErrors["fullName"]?.let {
-                    Text(
-                        text = it,
-                        modifier = Modifier.testTag(TestIds.FORM_ERROR_FULL_NAME)
-                    )
-                }
-            }
+            isError = fieldErrors.containsKey("fullName")
         )
+        FieldError(fieldErrors["fullName"], TestIds.FORM_ERROR_FULL_NAME)
 
         OutlinedTextField(
             value = phone,
             onValueChange = {
                 phone = it
-                fieldErrors = fieldErrors - "phone"
-                errorMessage = null
+                handleFieldEdit("phone")
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -243,46 +261,30 @@ fun RequestFormScreen(
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Phone
             ),
-            isError = fieldErrors.containsKey("phone"),
-            supportingText = {
-                fieldErrors["phone"]?.let {
-                    Text(
-                        text = it,
-                        modifier = Modifier.testTag(TestIds.FORM_ERROR_PHONE)
-                    )
-                }
-            }
+            isError = fieldErrors.containsKey("phone")
         )
+        FieldError(fieldErrors["phone"], TestIds.FORM_ERROR_PHONE)
 
         OutlinedTextField(
             value = organization,
             onValueChange = {
                 organization = it
-                fieldErrors = fieldErrors - "organization"
-                errorMessage = null
+                handleFieldEdit("organization")
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(TestIds.FORM_ORGANIZATION),
             label = { Text("Организация (необязательно)") },
             singleLine = true,
-            isError = fieldErrors.containsKey("organization"),
-            supportingText = {
-                fieldErrors["organization"]?.let {
-                    Text(
-                        text = it,
-                        modifier = Modifier.testTag(TestIds.FORM_ERROR_ORGANIZATION)
-                    )
-                }
-            }
+            isError = fieldErrors.containsKey("organization")
         )
+        FieldError(fieldErrors["organization"], TestIds.FORM_ERROR_ORGANIZATION)
 
         OutlinedTextField(
             value = purpose,
             onValueChange = {
                 purpose = it
-                fieldErrors = fieldErrors - "purpose"
-                errorMessage = null
+                handleFieldEdit("purpose")
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -290,16 +292,9 @@ fun RequestFormScreen(
             label = { Text("Цель визита") },
             minLines = 2,
             maxLines = 4,
-            isError = fieldErrors.containsKey("purpose"),
-            supportingText = {
-                fieldErrors["purpose"]?.let {
-                    Text(
-                        text = it,
-                        modifier = Modifier.testTag(TestIds.FORM_ERROR_PURPOSE)
-                    )
-                }
-            }
+            isError = fieldErrors.containsKey("purpose")
         )
+        FieldError(fieldErrors["purpose"], TestIds.FORM_ERROR_PURPOSE)
         Text(
             text = "Дата посещения",
             style = MaterialTheme.typography.titleMedium
@@ -309,13 +304,12 @@ fun RequestFormScreen(
             value = visitDate,
             onValueChange = {
                 visitDate = it
-                fieldErrors = fieldErrors - "date" - "validFrom" - "validTo"
-                errorMessage = null
+                handleFieldEdit()
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(TestIds.FORM_DATE),
-            label = { Text("Дата") },
+            label = { Text("Дата (ДД.ММ.ГГГГ)") },
             placeholder = { Text("ДД.ММ.ГГГГ") },
             singleLine = true,
             isError = fieldErrors.containsKey("date")
@@ -338,56 +332,39 @@ fun RequestFormScreen(
             value = validFromTime,
             onValueChange = {
                 validFromTime = it
-                fieldErrors = fieldErrors - "validFrom" - "validTo"
-                errorMessage = null
+                handleFieldEdit("validFrom")
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(TestIds.FORM_TIME_FROM),
-            label = { Text("Время начала") },
+            label = { Text("Время начала (ЧЧ:ММ)") },
             placeholder = { Text("ЧЧ:ММ") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Ascii
             ),
-            isError = fieldErrors.containsKey("validFrom"),
-            supportingText = {
-                fieldErrors["validFrom"]?.let {
-                    Text(
-                        text = it,
-                        modifier = Modifier.testTag(TestIds.FORM_ERROR_VALID_FROM)
-                    )
-                }
-            }
+            isError = fieldErrors.containsKey("validFrom")
         )
+        FieldError(fieldErrors["validFrom"], TestIds.FORM_ERROR_VALID_FROM)
 
         OutlinedTextField(
             value = validToTime,
             onValueChange = {
                 validToTime = it
-                fieldErrors = fieldErrors - "validTo"
-                errorMessage = null
+                handleFieldEdit("validTo")
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(TestIds.FORM_TIME_TO),
-            label = { Text("Время окончания") },
+            label = { Text("Время окончания (ЧЧ:ММ)") },
             placeholder = { Text("ЧЧ:ММ") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Ascii
             ),
-            isError = fieldErrors.containsKey("validTo"),
-            supportingText = {
-                fieldErrors["validTo"]?.let {
-                    Text(
-                        text = it,
-                        modifier = Modifier.testTag(TestIds.FORM_ERROR_VALID_TO)
-                    )
-                }
-            }
+            isError = fieldErrors.containsKey("validTo")
         )
-
+        FieldError(fieldErrors["validTo"], TestIds.FORM_ERROR_VALID_TO)
         errorMessage?.let {
             Text(
                 text = it,
@@ -398,7 +375,7 @@ fun RequestFormScreen(
 
         Button(
             onClick = {
-                if (!isSubmitting && validateForm()) {
+                if (!isSubmitting && validateOnSubmit()) {
                     isSubmitting = true
                     errorMessage = null
 
@@ -449,17 +426,25 @@ fun RequestFormScreen(
                                 }
 
                                 is ApiResult.Conflict -> {
-                                    errorMessage = result.message
-                                        ?: "Конфликт данных. Попробуйте ещё раз."
+                                    errorMessage = "На это время уже есть заявка для указанного телефона"
                                 }
 
                                 is ApiResult.Failure -> {
-                                    errorMessage = result.message
-                                        ?: "Не удалось создать заявку"
+                                    val httpCode = result.message
+                                        ?.removePrefix("HTTP ")
+                                        ?.toIntOrNull()
+
+                                    errorMessage = if (httpCode != null && httpCode in 500..599) {
+                                        "Не удалось подключиться к серверу"
+                                    } else {
+                                        result.message ?: "Не удалось создать заявку"
+                                    }
                                 }
 
                                 is ApiResult.FieldErrors -> {
-                                    fieldErrors = result.errors
+                                    clientFieldErrors = emptyMap()
+                                    serverFieldErrors = result.errors
+
                                     errorMessage = if (result.errors.keys.any {
                                             it !in setOf(
                                                 "fullName",
@@ -487,7 +472,7 @@ fun RequestFormScreen(
                 .fillMaxWidth()
                 .testTag(TestIds.FORM_SUBMIT)
         ) {
-            Text("Создать заявку")
+            Text("Отправить")
         }
 
         if (isSubmitting) {
@@ -497,5 +482,17 @@ fun RequestFormScreen(
                     .testTag(TestIds.FORM_LOADING)
             )
         }
+    }
+}
+
+@Composable
+private fun FieldError(message: String?, tag: String) {
+    if (message != null) {
+        Text(
+            text = message,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.testTag(tag)
+        )
     }
 }

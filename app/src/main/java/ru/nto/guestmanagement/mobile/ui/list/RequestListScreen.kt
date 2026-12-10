@@ -50,6 +50,11 @@ import ru.nto.guestmanagement.mobile.ui.refresh.RefreshGate
 import ru.nto.guestmanagement.mobile.ui.refresh.ResumeEffect
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
+import ru.nto.guestmanagement.mobile.ui.statusColor
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.ViewModel
+import ru.nto.guestmanagement.mobile.ui.common.containerViewModel
 
 /**
  * Список заявок. Реализовать: фильтры, сортировку (как отдаёт API), пустое состояние, ошибки и «Нет связи»,
@@ -72,21 +77,17 @@ fun RequestListScreen(
 
     val refreshGate = remember { RefreshGate() }
 
-    var requests by remember {
-        mutableStateOf<List<RequestSummary>>(emptyList())
-    }
-
-    var hasLoaded by remember {
-        mutableStateOf(false)
-    }
-
-    var selectedStatus by remember {
-        mutableStateOf<RequestStatus?>(null)
-    }
-
     var isLoading by remember {
         mutableStateOf(true)
     }
+
+    val holder = containerViewModel { RequestListState() }
+
+    var requests by holder::requests
+
+    var hasLoaded by holder::hasLoaded
+
+    var selectedStatus by holder::selectedStatus
 
     var isLoggingOut by remember {
         mutableStateOf(false)
@@ -201,28 +202,28 @@ fun RequestListScreen(
             FilterChip(
                 selected = selectedStatus == RequestStatus.PENDING,
                 onClick = { selectedStatus = RequestStatus.PENDING },
-                label = { Text(stringResource(RequestStatus.PENDING.label)) },
+                label = { Text("На рассмотрении") },
                 modifier = Modifier.testTag(TestIds.REQUESTS_FILTER_PENDING)
             )
 
             FilterChip(
                 selected = selectedStatus == RequestStatus.APPROVED,
                 onClick = { selectedStatus = RequestStatus.APPROVED },
-                label = { Text(stringResource(RequestStatus.APPROVED.label)) },
+                label = { Text("Одобрены") },
                 modifier = Modifier.testTag(TestIds.REQUESTS_FILTER_APPROVED)
             )
 
             FilterChip(
                 selected = selectedStatus == RequestStatus.REJECTED,
                 onClick = { selectedStatus = RequestStatus.REJECTED },
-                label = { Text(stringResource(RequestStatus.REJECTED.label)) },
+                label = { Text("Отклонены") },
                 modifier = Modifier.testTag(TestIds.REQUESTS_FILTER_REJECTED)
             )
 
             FilterChip(
                 selected = selectedStatus == RequestStatus.CANCELLED,
                 onClick = { selectedStatus = RequestStatus.CANCELLED },
-                label = { Text(stringResource(RequestStatus.CANCELLED.label)) },
+                label = { Text("Отменены") },
                 modifier = Modifier.testTag(TestIds.REQUESTS_FILTER_CANCELLED)
             )
         }
@@ -246,7 +247,7 @@ fun RequestListScreen(
                 modifier = Modifier.testTag(TestIds.REQUESTS_ADD),
                 enabled = !isLoggingOut
             ) {
-                Text("Добавить заявку")
+                Text("Новая заявка")
             }
 
             TextButton(
@@ -359,6 +360,13 @@ private fun RequestCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .pointerInput(onClick) {
+                detectTapGestures(
+                    onTap = {
+                        onClick()
+                    }
+                )
+            }
             .semantics {
                 onClick(label = "Открыть заявку") {
                     onClick()
@@ -368,13 +376,13 @@ private fun RequestCard(
             .testTag(TestIds.requestsPos(index))
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = request.fullName,
                 modifier = Modifier.testTag(TestIds.REQUEST_NAME),
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.bodyMedium
             )
 
             Text(
@@ -387,11 +395,22 @@ private fun RequestCard(
                 modifier = Modifier.testTag(TestIds.REQUEST_TIME)
             )
 
+            val statusColor = colorResource(request.status.color)
+
             Text(
                 text = stringResource(request.status.label),
-                modifier = Modifier.testTag(TestIds.REQUEST_STATUS),
-                color = colorResource(request.status.color)
+                modifier = Modifier
+                    .testTag(TestIds.REQUEST_STATUS)
+                    .statusColor(statusColor),
+                color = statusColor
             )
         }
     }
+}
+
+
+class RequestListState : ViewModel() {
+    var requests by mutableStateOf<List<RequestSummary>>(emptyList())
+    var hasLoaded by mutableStateOf(false)
+    var selectedStatus by mutableStateOf<RequestStatus?>(null)
 }
